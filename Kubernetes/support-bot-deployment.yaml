@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-bot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: support-bot
+  template:
+    metadata:
+      labels:
+        app: support-bot
+    spec:
+      containers:
+        - name: support-bot
+          image: support-bot-support-bot:latest
+          imagePullPolicy: IfNotPresent   # 🔥 CRITICAL FIX
+          ports:
+            - containerPort: 8080
+
+          envFrom:
+            - configMapRef:
+                name: support-bot-config
+            - secretRef:
+                name: support-bot-secrets
+
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            failureThreshold: 30
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 15

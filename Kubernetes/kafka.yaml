@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+spec:
+  clusterIP: None
+  selector:
+    app: kafka
+  ports:
+    - port: 9092
+      name: broker
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-bootstrap
+spec:
+  type: ClusterIP
+  selector:
+    app: kafka
+  ports:
+    - port: 9092
+      name: broker
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+spec:
+  serviceName: kafka
+  replicas: 1  
+  selector:
+    matchLabels:
+      app: kafka
+  template:
+    metadata:
+      labels:
+        app: kafka
+    spec:
+      containers:
+        - name: kafka
+          image: confluentinc/cp-kafka:7.5.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9092
+
+          command:
+            - bash
+            - -ec
+            - |
+              BROKER_ID=$(echo ${HOSTNAME##*-})
+              echo "Starting Kafka broker.id=${BROKER_ID}"
+
+              export KAFKA_BROKER_ID=${BROKER_ID}
+              export KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+
+              export KAFKA_LISTENERS=PLAINTEXT://0.0.0.0:9092
+              export KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://${HOSTNAME}.kafka:9092
+              export KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT
+              export KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+
+              export KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+              export KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+              export KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+              export KAFKA_MIN_INSYNC_REPLICAS=1
+              export KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+
+              exec /etc/confluent/docker/run
+
+          readinessProbe:
+            exec:
+              command:
+                - bash
+                - -ec
+                - "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1"
+            initialDelaySeconds: 25
+            periodSeconds: 10
+
+          livenessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 60
+            periodSeconds: 20
+
+          volumeMounts:
+            - name: kafka-data
+              mountPath: /var/lib/kafka/data
+
+  volumeClaimTemplates:
+    - metadata:
+        name: kafka-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi

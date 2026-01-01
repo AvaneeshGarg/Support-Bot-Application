@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: support-bot-config
+data:
+  MONGO_URI: "mongodb://mongo:27017/supportbot"
+  KAFKA_BOOTSTRAP_SERVERS: "kafka-bootstrap:9092"
+  
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: support-bot-secrets
+type: Opaque
+stringData:
+  SPRING_AI_OPENAI_API_KEY: "REPLACE_ME"
+

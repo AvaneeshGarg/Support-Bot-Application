@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: SupportBot API
+  description: >
+    AI-driven Customer Support Platform using Spring Boot, Spring AI (Groq), Kafka, and MongoDB.
+  version: 1.0.0
+  contact:
+    name: Avaneesh
+    email: support@supportbot.ai
+
+servers:
+  - url: http://localhost:8080
+    description: Local Development Server
+
+paths:
+  /api/chat/ask:
+    post:
+      summary: Ask a question to SupportBot
+      description: Returns an AI or FAQ-based response depending on query matching.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  example: "What is Kubernetes?"
+      responses:
+        "200":
+          description: Successful AI or FAQ response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "400":
+          description: Invalid request
+        "500":
+          description: Internal server error
+
+  /api/chat/{id}:
+    get:
+      summary: Get chat message by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Chat found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "404":
+          description: Chat not found
+
+  /api/chat/chat-list:
+    get:
+      summary: Get all chat messages
+      responses:
+        "200":
+          description: List of all chats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  /api/faq:
+    post:
+      summary: Add a new FAQ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FAQ"
+      responses:
+        "201":
+          description: FAQ created successfully
+        "400":
+          description: Invalid request
+
+    get:
+      summary: Get all FAQs
+      responses:
+        "200":
+          description: List of FAQs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FAQ"
+
+  /api/analytics/daily:
+    get:
+      summary: Get daily analytics summary
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Daily analytics found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsDaily"
+        "404":
+          description: Analytics not found
+
+components:
+  schemas:
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        query:
+          type: string
+        response:
+          type: string
+        responseSource:
+          type: string
+          enum: [FAQ, AI]
+        aiGenerated:
+          type: boolean
+        language:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        responseTime:
+          type: integer
+          example: 350
+
+    FAQ:
+      type: object
+      properties:
+        id:
+          type: string
+        question:
+          type: string
+        answer:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+
+    AnalyticsDaily:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        totalChats:
+          type: integer
+        faqCount:
+          type: integer
+        aiCount:
+          type: integer
+        avgResponseTimeMs:
+          type: number
+        languages:
+          type: object
+          additionalProperties:
+            type: integer
