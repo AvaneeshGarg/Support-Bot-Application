@@ -1,0 +1,9 @@
+flowchart TD
+    Client -->|POST /api/chat/ask| API[Chat API]
+    API --> Match{FAQ match?}
+    Match -->|yes| Save[Save chat]
+    Match -->|no| LLM[LLM API] --> Save
+    Save --> Mongo[(MongoDB)]
+    Save -->|publish| Kafka[[Kafka: chat-events]]
+    Kafka --> Consumer[Analytics consumer]
+    Consumer -->|update daily totals| Mongo

@@ -30,17 +30,9 @@ A customer support backend built with Spring Boot. It answers questions from a c
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Client -->|POST /api/chat/ask| API[Chat API]
-    API --> Match{FAQ match?}
-    Match -->|yes| Save[Save chat]
-    Match -->|no| LLM[LLM API] --> Save
-    Save --> Mongo[(MongoDB)]
-    Save -->|publish| Kafka[[Kafka: chat-events]]
-    Kafka --> Consumer[Analytics consumer]
-    Consumer -->|update daily totals| Mongo
-```
+<p align="center">
+  <img src="docs/architecture.svg" alt="A client posts a question to the chat API. If an FAQ matches, its answer is used; otherwise the LLM API answers. The chat is saved to MongoDB and published to the Kafka topic chat-events, where the analytics consumer updates the daily totals in MongoDB.">
+</p>
 
 Analytics are updated asynchronously, so a new chat can take a moment to appear in the daily report.
 
@@ -221,6 +213,7 @@ The manifests in [`k8s/`](k8s) deploy the application with single-node MongoDB, 
 
 ```text
 .
+├── docs/                       Architecture diagram and its Mermaid source
 ├── k8s/                        Kubernetes manifests, one file per component
 ├── src/main/java/com/avaneesh/support_bot/
 │   ├── aspects/                Service-layer logging
