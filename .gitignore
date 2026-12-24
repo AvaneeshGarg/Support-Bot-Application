@@ -7,6 +7,10 @@
 .idea/
 .vscode/
 *.iml
+.classpath
+.project
+.factorypath
+.settings/
 
 # OS
 .DS_Store
