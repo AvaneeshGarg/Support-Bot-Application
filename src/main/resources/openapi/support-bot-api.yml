@@ -16,47 +16,43 @@ paths:
   /api/chat/ask:
     post:
       summary: Ask a question to SupportBot
-      description: Returns an AI or FAQ-based response depending on query matching.
+      description: >
+        Returns the stored answer when the query matches an FAQ question
+        (case-insensitive, exact match), otherwise an AI-generated answer.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                query:
-                  type: string
-                  example: "What is Kubernetes?"
+              $ref: "#/components/schemas/ChatRequest"
       responses:
         "200":
           description: Successful AI or FAQ response
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ChatMessage"
+                $ref: "#/components/schemas/ChatResponse"
         "400":
-          description: Invalid request
+          $ref: "#/components/responses/ValidationError"
         "500":
           description: Internal server error
 
-  /api/chat/{id}:
-    get:
-      summary: Get chat message by ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+  /api/chat:
+    post:
+      summary: Store a chat message without generating a response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessage"
       responses:
         "200":
-          description: Chat found
+          description: Stored chat message
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ChatMessage"
-        "404":
-          description: Chat not found
 
   /api/chat/chat-list:
     get:
@@ -71,9 +67,31 @@ paths:
                 items:
                   $ref: "#/components/schemas/ChatMessage"
 
+  /api/chat/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Get chat message by ID
+      responses:
+        "200":
+          description: Chat found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+        "404":
+          description: Chat not found
+    delete:
+      summary: Delete chat message by ID
+      responses:
+        "204":
+          description: Chat deleted
+        "404":
+          description: Chat not found
+
   /api/faq:
     post:
-      summary: Add a new FAQ
+      summary: Create an FAQ, or replace it when the ID already exists
       requestBody:
         required: true
         content:
@@ -81,11 +99,16 @@ paths:
             schema:
               $ref: "#/components/schemas/FAQ"
       responses:
-        "201":
-          description: FAQ created successfully
+        "200":
+          description: Stored FAQ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FAQ"
         "400":
-          description: Invalid request
+          $ref: "#/components/responses/ValidationError"
 
+  /api/faq/list-faqs:
     get:
       summary: Get all FAQs
       responses:
@@ -98,6 +121,80 @@ paths:
                 items:
                   $ref: "#/components/schemas/FAQ"
 
+  /api/faq/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Get FAQ by ID
+      responses:
+        "200":
+          description: FAQ found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FAQ"
+        "404":
+          description: FAQ not found
+    delete:
+      summary: Delete FAQ by ID
+      responses:
+        "204":
+          description: FAQ deleted
+        "404":
+          description: FAQ not found
+
+  /api/users:
+    post:
+      summary: Create a user, or replace it when the ID already exists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+      responses:
+        "200":
+          description: Stored user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /api/users/list-users:
+    get:
+      summary: Get all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /api/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      summary: Get user by ID
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+    delete:
+      summary: Delete user by ID
+      responses:
+        "204":
+          description: User deleted
+        "404":
+          description: User not found
+
   /api/analytics/daily:
     get:
       summary: Get daily analytics summary
@@ -105,6 +202,7 @@ paths:
         - name: date
           in: query
           required: false
+          description: Day to report on. Defaults to the current day.
           schema:
             type: string
             format: date
@@ -116,14 +214,86 @@ paths:
               schema:
                 $ref: "#/components/schemas/AnalyticsDaily"
         "404":
-          description: Analytics not found
+          description: No analytics recorded for that day
 
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    ValidationError:
+      description: Request body failed validation
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              timestamp:
+                type: string
+              status:
+                type: integer
+                example: 400
+              error:
+                type: string
+                example: Bad Request
+              message:
+                type: string
+                example: Validation failed
+              details:
+                type: object
+                additionalProperties:
+                  type: string
+
   schemas:
+    ChatRequest:
+      type: object
+      required: [userId, query]
+      properties:
+        userId:
+          type: string
+          example: "user-123"
+        query:
+          type: string
+          example: "What is Kubernetes?"
+
+    ChatResponse:
+      type: object
+      properties:
+        userId:
+          type: string
+        query:
+          type: string
+        response:
+          type: string
+        aiGenerated:
+          type: boolean
+        responseSource:
+          type: string
+          enum: [FAQ, AI]
+        timestamp:
+          type: string
+          format: date-time
+        responseTime:
+          type: integer
+          format: int64
+          description: Milliseconds taken to produce the answer
+          example: 350
+        language:
+          type: string
+          nullable: true
+          description: Detected query language. Only set for AI responses.
+
     ChatMessage:
       type: object
       properties:
         id:
+          type: string
+        userId:
           type: string
         query:
           type: string
@@ -136,15 +306,18 @@ components:
           type: boolean
         language:
           type: string
+          nullable: true
         timestamp:
           type: string
           format: date-time
         responseTime:
           type: integer
+          format: int64
           example: 350
 
     FAQ:
       type: object
+      required: [question, answer]
       properties:
         id:
           type: string
@@ -160,22 +333,50 @@ components:
           format: date-time
         active:
           type: boolean
+        viewCount:
+          type: integer
+
+    User:
+      type: object
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastLogin:
+          type: string
+          format: date-time
+        country:
+          type: string
+        preferredLanguage:
+          type: string
 
     AnalyticsDaily:
       type: object
       properties:
+        id:
+          type: string
         day:
           type: string
           format: date
         totalChats:
           type: integer
-        faqCount:
+          format: int64
+        faqHits:
           type: integer
-        aiCount:
+          format: int64
+        aiHits:
           type: integer
+          format: int64
         avgResponseTimeMs:
           type: number
-        languages:
-          type: object
-          additionalProperties:
-            type: integer
+          format: double
