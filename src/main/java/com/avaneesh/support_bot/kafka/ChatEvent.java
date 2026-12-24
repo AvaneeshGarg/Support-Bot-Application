@@ -2,7 +2,6 @@ package com.avaneesh.support_bot.kafka;
 
 import java.time.LocalDateTime;
 
-import groovy.transform.ToString;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -11,7 +10,6 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@ToString
 public class ChatEvent {
     private String id;
     private String userId;

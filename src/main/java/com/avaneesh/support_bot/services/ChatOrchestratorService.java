@@ -49,7 +49,7 @@ public class ChatOrchestratorService {
 		
 		if (faqAns.isPresent()) {
 			message.setResponse(faqAns.get());
-			message.setResponseSource("FAQs");
+			message.setResponseSource("FAQ");
 			message.setAiGenerated(false);
 		}else {
 			// ai response
@@ -63,6 +63,7 @@ public class ChatOrchestratorService {
 		
 		long end = System.currentTimeMillis();
 		long latency = end - start;
+		message.setResponseTime(latency);
 		chatMetricsService.recordResponseTime(latency, message.getResponseSource());
 		
 		ChatMessage savedChat = chatRepository.save(message);
